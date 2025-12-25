@@ -22,7 +22,7 @@ SerialLogHandler logHandler(LOG_LEVEL_INFO);
 // IO
 int door = D0;
 int doorVal = 0;
-int publishedDoorVal = 0;
+int publishedDoorVal = 2;
 
 // LEDs
 LEDStatus statusRed(RGB_COLOR_RED);
@@ -37,7 +37,7 @@ int doorOpen() {
 // setup() runs once, when the device is first turned on
 void setup() {
     // Put initialization like pinMode and begin functions here
-    pinMode(door, INPUT_PULLDOWN);    // sets pin as input
+    pinMode(door, INPUT_PULLUP);    // sets pin as input
     Particle.variable("doorOpen", doorOpen);
 }
 
@@ -45,23 +45,27 @@ void setup() {
 void loop() {
     // Check value of D0 input and set LED and cloud value
     doorVal = digitalRead(door);
-    if (!doorVal) {
+    if (doorVal) {
+      // Door is open
       statusGreenBlink.setActive(true);
       statusBlue.setActive(false);
       Log.info("Setting door open");
     } else {
+      // Door is closed
       statusGreenBlink.setActive(false);
       statusBlue.setActive(true);
       Log.info("Setting door closed");
     }
+    
+    // Only publish on change
     if (doorVal != publishedDoorVal) {
       if (doorVal) {
         Particle.publish("doorOpen");
-        Particle.publish("doorState", "1");
+        Particle.publish("doorState", "0");
         Log.info("Published door open");
       } else {
         Particle.publish("doorClose");
-        Particle.publish("doorState", "0");
+        Particle.publish("doorState", "1");
         Log.info("Published door closed");
       }
       publishedDoorVal = doorVal;
